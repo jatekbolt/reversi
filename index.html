@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reversi</title>
+<meta name="description" content="Reversi (Othello): fordítsd át az ellenfél korongjait. Flip your opponent’s discs.">
+<meta property="og:title" content="Reversi">
+<meta property="og:description" content="Játsszunk reversit! Koppints a csatlakozáshoz. · Let’s play Reversi! Tap to join.">
+<meta name="theme-color" content="#1E6B3D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reversi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%231E6B3D'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23F2F0E8'/%3E%3Ccircle cx='68' cy='68' r='17' fill='%23F2F0E8'/%3E%3Ccircle cx='68' cy='32' r='17' fill='%231a1a1a'/%3E%3Ccircle cx='32' cy='68' r='17' fill='%231a1a1a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --desk: #E2E8EF; --paper: #F9FBFD; --table: #E9E9E6; --ink-x: #1E3F9C; --text: #22303F; --muted: #586676; --edge: #C9D4E0;
+    --board: #EDBE2E; --board-hi: #F5CF52; --board-lo: #D6A51E; --line: #161310;
+    --red: #C2352B; --blue: #2D5DA8;
+    --hand: "Kalam", "Comic Sans MS", "Segoe Print", "Bradley Hand", cursive;
+    --sans: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  [hidden] { display: none !important; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body { margin: 0; background: var(--desk); color: var(--text); font-family: var(--sans); font-size: 1rem; line-height: 1.5; }
+  .layout {
+    max-width: 1220px; margin: 0 auto; padding: 20px;
+    display: grid; gap: 20px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "table" "controls";
+  }
+  @media (min-width: 900px) {
+    .layout {
+      grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+      grid-template-areas: "intro table" "controls table";
+      grid-template-rows: auto 1fr;
+      align-items: start; padding: 32px; gap: 24px 36px;
+    }
+  }
+  .intro { grid-area: intro; }
+  .home { display: inline-block; margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-x); text-underline-offset: 3px; }
+  .home:focus-visible { outline: 2px solid var(--ink-x); outline-offset: 2px; border-radius: 4px; }
+  .lang { display: flex; gap: .35rem; margin: 0 0 .9rem; }
+  .lang-btn {
+    font: .85rem var(--sans); padding: .25rem .7rem; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--edge); background: var(--paper); color: var(--muted);
+  }
+  .lang-btn[aria-pressed="true"] { border-color: var(--ink-x); color: var(--ink-x); font-weight: 700; }
+  h1 {
+    font-family: var(--hand); font-weight: 700;
+    font-size: clamp(2.6rem, 7vw, 3.6rem); line-height: 1;
+    color: var(--ink-x); margin: 0 0 .35rem;
+    transform: rotate(-2deg); transform-origin: left center;
+  }
+  .rules { margin: 0 0 1.1rem; color: var(--muted); max-width: 38ch; }
+  .status { font-family: var(--hand); font-size: 1.4rem; line-height: 1.3; min-height: 2.6em; margin: 0 0 .6rem; }
+  .score { display: flex; align-items: flex-end; gap: .9rem; font-family: var(--hand); }
+  .score .side { display: grid; justify-items: center; line-height: 1.1; min-width: 4.5rem; }
+  .score .num { font-size: 2.4rem; font-weight: 700; }
+  .score small { font-family: var(--sans); font-size: .85rem; color: var(--muted); max-width: 9rem; text-align: center; overflow-wrap: anywhere; }
+  .score .colon { font-size: 2.2rem; padding-bottom: 1.35rem; color: var(--muted); }
+  .score .chip { width: .8rem; height: .8rem; border-radius: 50%; display: inline-block; margin-bottom: .2rem; }
+  .score-note { font-size: .9rem; color: var(--muted); margin: .25rem 0 0; max-width: 38ch; }
+  .dot { display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; margin-right: .35rem; background: var(--muted); vertical-align: middle; }
+  .dot.on { background: #2E9E5B; }
+
+  /* ---------- table, board and disc counts ---------- */
+  .table {
+    grid-area: table; background: var(--table); border-radius: 16px; padding: 22px 18px;
+    display: grid; gap: 14px; justify-items: center; min-width: 0;
+  }
+  .play { display: flex; gap: 18px; align-items: center; justify-content: center; width: 100%; }
+  .boardwrap { width: min(100%, 600px); flex: 0 1 600px; }
+  #board { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 18px rgba(0,30,10,.3)); touch-action: manipulation; }
+  .pile { display: grid; gap: 4px; justify-items: center; width: 80px; flex: 0 0 80px; text-align: center; }
+  .pile svg { width: 46px; height: 46px; display: block; }
+  .pile .num { font-family: var(--hand); font-size: 2rem; font-weight: 700; line-height: 1; }
+  .pile .lbl { font-size: .85rem; color: var(--muted); line-height: 1.25; }
+  .pile.active .lbl b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .pile .lbl b { color: var(--text); }
+  @media (max-width: 640px) {
+    .play { flex-direction: column; gap: 10px; }
+    .boardwrap { flex: none; width: 100%; }
+    .pile { width: 100%; flex: none; grid-template-columns: auto auto 1fr; justify-items: start; align-items: center; gap: 10px; text-align: left; }
+    .pile svg { width: 34px; height: 34px; }
+    .pile .num { font-size: 1.6rem; }
+    .table { padding: 14px 8px; }
+  }
+  .sq { cursor: pointer; outline: none; }
+  .sq .hit { fill: transparent; }
+  .sq:focus-visible .hit { stroke: #F2E36B; stroke-width: 4; }
+  .hint { fill: rgba(0,0,0,.28); }
+  .hint.light { fill: rgba(255,255,255,.35); }
+  .lastdot { fill: #E2463A; }
+  .disc.flip { animation: flip .38s ease-in-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(.06); } 100% { transform: scaleX(1); } }
+  .disc.drop { animation: drop .22s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes drop { from { transform: translateY(-12px) scale(1.08); opacity: .4; } to { transform: none; opacity: 1; } }
+
+  /* ---------- settings ---------- */
+  .controls { grid-area: controls; display: grid; gap: 1rem; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  fieldset[disabled] { opacity: .45; }
+  legend, .label { display: block; font-weight: 700; padding: 0; margin-bottom: .35rem; font-size: .95rem; }
+  .options { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .opt { position: relative; }
+  .opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .opt span {
+    display: inline-block; padding: .4rem .75rem;
+    border: 1.5px solid var(--edge); border-radius: 8px;
+    background: var(--paper); font-size: .95rem; cursor: pointer;
+  }
+  .opt input:checked + span { border-color: var(--ink-x); color: var(--ink-x); font-weight: 700; box-shadow: inset 0 -3px 0 var(--ink-x); }
+  .opt input:focus-visible + span { outline: 2px solid var(--ink-x); outline-offset: 2px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .btn {
+    font: 700 1rem var(--sans); padding: .6rem 1rem; border-radius: 8px;
+    border: 2px solid var(--text); background: transparent; color: var(--text); cursor: pointer;
+  }
+  .btn.primary { background: var(--ink-x); border-color: var(--ink-x); color: var(--paper); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn:focus-visible, .field:focus-visible, .lang-btn:focus-visible { outline: 2px solid var(--ink-x); outline-offset: 2px; }
+  .note { font-size: .85rem; color: var(--muted); margin: 0; }
+  .panel { display: grid; gap: .9rem; padding: 1rem; border: 1.5px dashed var(--edge); border-radius: 10px; }
+  .stack-v { display: grid; gap: .9rem; }
+  .row-f { display: flex; gap: .5rem; }
+  .row-f .field { flex: 1; min-width: 0; }
+  .field {
+    font: 1rem var(--sans); color: var(--text); width: 100%;
+    background: var(--paper); border: 1.5px solid var(--edge); border-radius: 8px; padding: .55rem .7rem;
+  }
+  .panel-msg { font-size: .9rem; margin: 0; min-height: 1.2em; }
+  @media (prefers-reduced-motion: reduce) { .disc.flip, .disc.drop { animation: none; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body>
+<main class="layout">
+  <header class="intro">
+    <a class="home" href="/" data-i18n="allGames"></a>
+    <div class="lang" role="group" aria-label="Language / Nyelv">
+      <button type="button" class="lang-btn" data-lang="hu" lang="hu">Magyar</button>
+      <button type="button" class="lang-btn" data-lang="en" lang="en">English</button>
+    </div>
+    <h1 data-i18n="name"></h1>
+    <p class="rules" data-i18n="rules"></p>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div id="scoreBlock">
+      <div class="score" data-i18n-aria="scoreAria">
+        <div class="side"><span class="chip" id="cA"></span><span class="num" id="sA">0</span><small id="lA"></small></div>
+        <span class="colon" aria-hidden="true">:</span>
+        <div class="side"><span class="chip" id="cB"></span><span class="num" id="sB">0</span><small id="lB"></small></div>
+      </div>
+      <p class="score-note" id="scoreNote"></p>
+    </div>
+  </header>
+
+  <section class="table" data-i18n-aria="boardAria">
+    <div class="play">
+      <div class="pile" id="pile1"></div>
+      <div class="boardwrap"><svg id="board" viewBox="0 0 700 700" role="grid"></svg></div>
+      <div class="pile" id="pile2"></div>
+    </div>
+    <div class="buttons"><button class="btn primary" id="againBtn" type="button" data-i18n="nextRound" hidden></button></div>
+  </section>
+
+  <section class="controls" data-i18n-aria="settingsAria">
+    <fieldset>
+      <legend data-i18n="legendMode"></legend>
+      <div class="options">
+        <label class="opt"><input type="radio" name="mode" value="ai"><span data-i18n="optAi"></span></label>
+        <label class="opt"><input type="radio" name="mode" value="pvp"><span data-i18n="optPvp"></span></label>
+        <label class="opt"><input type="radio" name="mode" value="online"><span data-i18n="optOnline"></span></label>
+      </div>
+    </fieldset>
+
+    <div class="panel" id="onlinePanel" hidden>
+      <div>
+        <label class="label" for="myName" data-i18n="yourName"></label>
+        <input class="field" id="myName" maxlength="24" autocomplete="nickname" data-i18n-ph="namePh">
+      </div>
+      <div id="lobby" class="stack-v">
+        <p class="note" data-i18n="lobbyNote"></p>
+        <button class="btn primary" id="inviteBtn" type="button" data-i18n="inviteBtn"></button>
+      </div>
+      <div id="ingame" class="stack-v" hidden>
+        <div id="inviteBox">
+          <label class="label" for="inviteLink" data-i18n="inviteLink"></label>
+          <div class="row-f">
+            <input class="field" id="inviteLink" readonly>
+            <button class="btn primary" id="shareBtn" type="button" data-i18n="share"></button>
+          </div>
+        </div>
+        <p class="note" id="connLine"></p>
+        <div class="buttons"><button class="btn" id="leaveBtn" type="button"></button></div>
+      </div>
+      <p class="panel-msg" id="onNote" aria-live="polite"></p>
+    </div>
+
+    <fieldset id="sideSet">
+      <legend data-i18n="legendSide"></legend>
+      <div class="options">
+        <label class="opt"><input type="radio" name="human" value="1"><span data-i18n="sideBlack"></span></label>
+        <label class="opt"><input type="radio" name="human" value="2"><span data-i18n="sideWhite"></span></label>
+      </div>
+    </fieldset>
+    <fieldset id="levelSet">
+      <legend data-i18n="legendLevel"></legend>
+      <div class="options">
+        <label class="opt"><input type="radio" name="level" value="easy"><span data-i18n="lvEasy"></span></label>
+        <label class="opt"><input type="radio" name="level" value="normal"><span data-i18n="lvNormal"></span></label>
+        <label class="opt"><input type="radio" name="level" value="hard"><span data-i18n="lvHard"></span></label>
+      </div>
+    </fieldset>
+    <fieldset id="hintSet">
+      <legend data-i18n="legendHints"></legend>
+      <div class="options">
+        <label class="opt"><input type="radio" name="hints" value="1"><span data-i18n="hintsYes"></span></label>
+        <label class="opt"><input type="radio" name="hints" value="0"><span data-i18n="hintsNo"></span></label>
+      </div>
+    </fieldset>
+    <div class="buttons">
+      <button class="btn" id="newBtn" type="button" data-i18n="newGame"></button>
+      <button class="btn" id="undoBtn" type="button" data-i18n="undo"></button>
+      <button class="btn" id="resetBtn" type="button" data-i18n="reset"></button>
+    </div>
+    <p class="note" id="settingsNote"></p>
+  </section>
+</main>
+<script>
+(function () {
+  const K = { settings: "reversi-v1", host: "reversi-host-v1", join: "reversi-join-v1",
+              name: "amoba-name", token: "amoba-token", lang: "amoba-lang" };
+  const CODE_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
+  const PEER_PREFIX = "reversi-5iar-";
+  const IS_WEB = location.protocol === "https:" || location.protocol === "http:";
+
+  // ---------- translations ----------
+  const T = {
+    en: {
+      name: "Reversi", title: "Reversi", allGames: "← All games",
+      rules: "Place a disc so that a straight line of the other player’s discs is trapped between it and one of your own, across, down or diagonally. The trapped discs flip to your color. If you can’t move, you pass. When neither player can move, whoever has more discs wins.",
+      scoreAria: "Score", boardAria: "Game board", settingsAria: "Game settings",
+      legendMode: "Play against", optAi: "The computer", optPvp: "Someone next to you", optOnline: "Someone online",
+      legendSide: "You play", sideBlack: "Black, moving first", sideWhite: "White, moving second",
+      legendLevel: "Computer’s strength", lvEasy: "Easy", lvNormal: "Medium", lvHard: "Hard",
+      legendHints: "Show possible moves", hintsYes: "Yes", hintsNo: "No",
+      newGame: "New game", undo: "Undo move", reset: "Reset score", nextRound: "Next round",
+      noteLocal: "Changing who plays which color starts a new game. Black always moves first.",
+      noteOnline: "You swap colors each round, and black always moves first.",
+      yourName: "Your name", namePh: "So the other player knows it’s you",
+      lobbyNote: "You get a link to send. When the other person opens it, you’re playing.",
+      inviteBtn: "Invite someone", inviteLink: "Invite link", share: "Share", endGame: "End game", leaveGame: "Leave game",
+      black: "Black", white: "White", you: "You", computer: "Computer", them: "Them",
+      discs: n => `${n} disc${n === 1 ? "" : "s"}`,
+      draws: n => `Draws: ${n}`, drawsOnline: n => `Draws: ${n}. You swap colors each round.`,
+      sqAria: (name, st, ok) => `${name}: ${st === 1 ? "black" : st === 2 ? "white" : "empty"}${ok ? ", possible move" : ""}`,
+      yourTurn: c => `Your turn. You’re ${c.toLowerCase()}.`,
+      pTurn: c => `${c} to move.`,
+      passYou: "You have no move, so you pass. ", passComp: "The computer has no move and passes. ",
+      passOther: c => `${c} has no move and passes. `,
+      thinking: "The computer is thinking…",
+      youWin: (a, b) => `You win, ${a} to ${b}!`, compWins: (a, b) => `The computer wins, ${a} to ${b}.`,
+      winP: (c, a, b) => `${c} wins, ${a} to ${b}!`, oppWins: (o, a, b) => `${o} wins this round, ${a} to ${b}.`,
+      draw: a => `It’s a draw, ${a} to ${a}.`,
+      onWait: o => `Waiting for ${o} to move…`, onSending: "Sending your move…",
+      opp: "the other player", oppCap: "The other player",
+      onNone: "Invite someone with a link and play together live.", connecting: "Connecting…",
+      sendInvite: "Send the invite link. The game starts when they open it.", full: "This game is full.",
+      connectingGame: "Connecting to the game…", reconnecting: "Reconnecting…",
+      oppOffline: o => `${o} is offline. They can reopen the link to carry on.`,
+      connectedTo: n => `Connected to ${n}`, notConnected: "Not connected right now",
+      noLib: "The connection library didn’t load. Check your internet connection and reload the page.",
+      badBrowser: "This browser can’t make direct connections. Try an up-to-date Chrome, Firefox, Safari or Edge.",
+      noService: "Can’t reach the connection service right now. Retrying…",
+      notWeb: "Invite links work once the game is on a website, such as GitHub Pages. Until then, use the other modes.",
+      reopening: "Reopening your game. After a reload this can take up to a minute…",
+      waitHost: "Waiting for the other player to open the game…", lost: "Connection lost. Reconnecting…",
+      fullNote: "This game already has two players. Ask for a new invite link.",
+      bye: "The other player ended the game. Ask them for a new invite link to play again.",
+      copied: "Copied. Paste it into a message.", copyBlocked: "Copying was blocked. The text is selected, so copy it yourself.",
+      shareInvite: "Let’s play Reversi! Tap to join my game:"
+    },
+    hu: {
+      name: "Reversi", title: "Reversi", allGames: "← Összes játék",
+      rules: "Úgy tedd le a korongodat, hogy az ellenfél korongjainak egy egyenes sorát közrefogd egy saját korongoddal: vízszintesen, függőlegesen vagy átlósan. A közrefogott korongok a te színedre fordulnak. Ha nem tudsz lépni, passzolsz. Amikor egyikőtök sem tud lépni, az nyer, akinek több korongja van.",
+      scoreAria: "Eredmény", boardAria: "Játéktábla", settingsAria: "Beállítások",
+      legendMode: "Ellenfél", optAi: "A gép", optPvp: "Valaki melletted", optOnline: "Valaki online",
+      legendSide: "Te vagy", sideBlack: "Fekete, te kezdesz", sideWhite: "Fehér, másodikként lépsz",
+      legendLevel: "A gép erőssége", lvEasy: "Könnyű", lvNormal: "Közepes", lvHard: "Nehéz",
+      legendHints: "Lehetséges lépések mutatása", hintsYes: "Igen", hintsNo: "Nem",
+      newGame: "Új játék", undo: "Visszalépés", reset: "Eredmény nullázása", nextRound: "Következő kör",
+      noteLocal: "Ha módosítod, ki melyik színnel játszik, új játék indul. Mindig a fekete kezd.",
+      noteOnline: "Körönként színt cseréltek, és mindig a fekete kezd.",
+      yourName: "A neved", namePh: "Hogy a másik játékos tudja, ki vagy",
+      lobbyNote: "Kapsz egy linket, amit elküldhetsz. Amint a másik megnyitja, már játszhattok is.",
+      inviteBtn: "Meghívás", inviteLink: "Meghívó link", share: "Megosztás", endGame: "Játék vége", leaveGame: "Kilépés",
+      black: "Fekete", white: "Fehér", you: "Te", computer: "Gép", them: "Ellenfél",
+      discs: n => `${n} korong`,
+      draws: n => `Döntetlen: ${n}`, drawsOnline: n => `Döntetlen: ${n}. Körönként színt cseréltek.`,
+      sqAria: (name, st, ok) => `${name}: ${st === 1 ? "fekete" : st === 2 ? "fehér" : "üres"}${ok ? ", ide léphetsz" : ""}`,
+      yourTurn: c => `Te jössz. Te vagy a ${c.toLowerCase()}.`,
+      pTurn: c => `${c} jön.`,
+      passYou: "Nem tudsz lépni, ezért passzolsz. ", passComp: "A gép nem tud lépni, ezért passzol. ",
+      passOther: c => `${c} nem tud lépni, ezért passzol. `,
+      thinking: "Gondolkodik a gép…",
+      youWin: (a, b) => `Nyertél, ${a}:${b} arányban!`, compWins: (a, b) => `A gép nyert, ${a}:${b} arányban.`,
+      winP: (c, a, b) => `${c} nyert, ${a}:${b} arányban!`, oppWins: (o, a, b) => `${o} nyerte ezt a kört, ${a}:${b} arányban.`,
+      draw: a => `Döntetlen, ${a}:${a}.`,
+      onWait: o => `Várjuk, hogy ${o} lépjen…`, onSending: "A lépésed küldése…",
+      opp: "a másik játékos", oppCap: "A másik játékos",
+      onNone: "Hívj meg valakit egy linkkel, és játsszatok élőben.", connecting: "Kapcsolódás…",
+      sendInvite: "Küldd el a meghívó linket. A játék akkor indul, amikor megnyitja.", full: "Ez a játék már betelt.",
+      connectingGame: "Csatlakozás a játékhoz…", reconnecting: "Újracsatlakozás…",
+      oppOffline: o => `${o} most nincs csatlakozva. Ha újra megnyitja a linket, folytathatjátok.`,
+      connectedTo: n => `Csatlakozva: ${n}`, notConnected: "Most nincs kapcsolat",
+      noLib: "Nem töltődött be a kapcsolódáshoz szükséges program. Ellenőrizd az internetkapcsolatot, és töltsd újra az oldalt.",
+      badBrowser: "Ez a böngésző nem tud közvetlen kapcsolatot létesíteni. Próbáld egy friss Chrome, Firefox, Safari vagy Edge böngészővel.",
+      noService: "A kapcsolódási szolgáltatás most nem érhető el. Újrapróbálom…",
+      notWeb: "A meghívó linkek akkor működnek, ha a játék fent van egy weboldalon, például a GitHub Pagesen. Addig használd a többi módot.",
+      reopening: "A játékod újranyitása… Újratöltés után ez akár egy percig is tarthat.",
+      waitHost: "Várjuk, hogy a másik játékos megnyissa a játékot…", lost: "Megszakadt a kapcsolat. Újracsatlakozás…",
+      fullNote: "Ebben a játékban már ketten játszanak. Kérj új meghívó linket.",
+      bye: "A másik játékos befejezte a játékot. Ha újra játszanátok, kérj tőle új meghívó linket.",
+      copied: "Kimásolva. Illeszd be egy üzenetbe.", copyBlocked: "A másolás nem sikerült. A szöveg ki van jelölve, másold ki kézzel.",
+      shareInvite: "Játsszunk reversit! Koppints a linkre, és csatlakozz:"
+    }
+  };
+  let LANG = "en";
+  function t(k, ...a) {
+    const v = (T[LANG] && k in T[LANG]) ? T[LANG][k] : T.en[k];
+    return typeof v === "function" ? v(...a) : (v == null ? "" : v);
+  }
+
+  // ---------- rules engine ----------
+  // Squares 0–63, row by row from the top-left (a8 … h1). 1 = black (moves first), 2 = white.
+  const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+  function newState() {
+    const b = new Array(64).fill(0);
+    b[27] = 2; b[36] = 2; b[28] = 1; b[35] = 1;
+    return { b, turn: 1, n: 0, last: null, flipped: [], pass: 0, over: false };
+  }
+  function flipsFor(b, i, p) {
+    if (b[i]) return [];
+    const o = 3 - p, r = i >> 3, c = i & 7, out = [];
+    for (const [dr, dc] of DIRS) {
+      let rr = r + dr, cc = c + dc;
+      const line = [];
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === o) { line.push(rr * 8 + cc); rr += dr; cc += dc; }
+      if (line.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === p) out.push(...line);
+    }
+    return out;
+  }
+  function movesFor(b, p) { const out = []; for (let i = 0; i < 64; i++) if (!b[i] && flipsFor(b, i, p).length) out.push(i); return out; }
+  function hasMove(b, p) { for (let i = 0; i < 64; i++) if (!b[i] && flipsFor(b, i, p).length) return true; return false; }
+  const legal = s => (s.over ? [] : movesFor(s.b, s.turn));
+  const count = (b, p) => b.reduce((n, v) => n + (v === p ? 1 : 0), 0);
+  function apply(s0, i) {
+    const p = s0.turn, o = 3 - p, b = s0.b.slice(), f = flipsFor(b, i, p);
+    b[i] = p; for (const j of f) b[j] = p;
+    const s = { b, turn: o, n: s0.n + 1, last: i, flipped: f, pass: 0, over: false };
+    if (!hasMove(b, o)) {
+      if (hasMove(b, p)) { s.turn = p; s.pass = o; }
+      else s.over = true;
+    }
+    return s;
+  }
+  function winnerOf(s) { const a = count(s.b, 1), c = count(s.b, 2); return a > c ? 1 : c > a ? 2 : 0; }
+
+  // ---------- computer player ----------
+  const WEIGHTS = [
+    100, -20, 10,  5,  5, 10, -20, 100,
+    -20, -50, -2, -2, -2, -2, -50, -20,
+     10,  -2,  1,  1,  1,  1,  -2,  10,
+      5,  -2,  1,  0,  0,  1,  -2,   5,
+      5,  -2,  1,  0,  0,  1,  -2,   5,
+     10,  -2,  1,  1,  1,  1,  -2,  10,
+    -20, -50, -2, -2, -2, -2, -50, -20,
+    100, -20, 10,  5,  5, 10, -20, 100];
+  const CORNERS = [[0, 1, 8, 9], [7, 6, 15, 14], [56, 57, 48, 49], [63, 62, 55, 54]];
+  function evaluate(s, me) {
+    const o = 3 - me, b = s.b;
+    if (s.over) { const d = count(b, me) - count(b, o); return d * 1000 + (d > 0 ? 50000 : d < 0 ? -50000 : 0); }
+    let v = 0;
+    for (let i = 0; i < 64; i++) if (b[i] === me) v += WEIGHTS[i]; else if (b[i] === o) v -= WEIGHTS[i];
+    // once a corner is taken, the squares next to it are no longer dangerous
+    for (const [c, ...near] of CORNERS) if (b[c]) for (const j of near) {
+      if (b[j] === me) v += -WEIGHTS[j] + 4; else if (b[j] === o) v -= -WEIGHTS[j] + 4;
+    }
+    v += 6 * (movesFor(b, me).length - movesFor(b, o).length);
+    const empties = b.reduce((n, x) => n + (x ? 0 : 1), 0);
+    if (empties < 16) v += (count(b, me) - count(b, o)) * (16 - empties);
+    return v;
+  }
+  function search(s, depth, alpha, beta, me, deadline) {
+    if (depth === 0 || s.over) return evaluate(s, me);
+    if (deadline && performance.now() > deadline) throw new Error("timeout");
+    const max = s.turn === me;
+    const moves = legal(s).sort((x, y) => WEIGHTS[y] - WEIGHTS[x]);
+    let best = max ? -Infinity : Infinity;
+    for (const i of moves) {
+      const v = search(apply(s, i), depth - 1, alpha, beta, me, deadline);
+      if (max) { if (v > best) best = v; if (best > alpha) alpha = best; }
+      else { if (v < best) best = v; if (best < beta) beta = best; }
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+  function chooseMove(s, level) {
+    const me = s.turn, moves = legal(s);
+    if (moves.length === 1) return moves[0];
+    for (let i = moves.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [moves[i], moves[j]] = [moves[j], moves[i]]; }
+    const rank = (depth, deadline) => moves.map(m => ({ m, v: search(apply(s, m), depth - 1, -Infinity, Infinity, me, deadline) })).sort((a, b) => b.v - a.v);
+    if (level === "easy") {
+      return moves.map(m => ({ m, v: flipsFor(s.b, m, me).length * 3 + WEIGHTS[m] * .3 + Math.random() * 40 })).sort((a, b) => b.v - a.v)[0].m;
+    }
+    if (level === "normal") return rank(3)[0].m;
+    const deadline = performance.now() + 850;
+    let best = rank(2)[0].m;
+    const empties = s.b.reduce((n, x) => n + (x ? 0 : 1), 0);
+    for (let d = 3; d <= Math.max(10, empties); d++) {
+      try { best = rank(d, deadline)[0].m; if (d >= empties) break; }
+      catch (e) { break; }
+    }
+    return best;
+  }
+
+  // ---------- state ----------
+  const S = { mode: "ai", human: 1, level: "normal", hints: true,
+              stats: { ai: { you: 0, comp: 0, d: 0 }, pvp: { 1: 0, 2: 0, d: 0 } } };
+  let L = { s: newState(), hist: [] };
+  const NET = { role: null, code: null, peer: null, conn: null, pendingConn: null, connected: false, ready: false,
+                lastSeen: 0, boundToken: null, everJoined: false, full: false, pending: false, g: null, oppName: "", retry: null };
+  let aiTimer = null, animN = -1, focusIdx = 19;
+
+  const $ = s => document.querySelector(s);
+  const svg = $("#board"), statusEl = $("#status"), onNote = $("#onNote");
+  const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  function setNote(el, key, ...args) { el._note = { key, args }; el.textContent = key ? t(key, ...args) : ""; }
+  const noteKey = el => (el._note ? el._note.key : "");
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const cleanName = v => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 24) : "");
+  const myName = () => cleanName($("#myName").value);
+  const baseUrl = () => location.href.split("#")[0];
+  function randInt(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+  function randomCode(n) { return Array.from({ length: n }, () => CODE_CHARS[randInt(CODE_CHARS.length)]).join(""); }
+  function myToken() { let tk = lsGet(K.token); if (!tk) { tk = randomCode(16); lsSet(K.token, tk); } return tk; }
+  function setHash(name) {
+    try {
+      if (name) history.replaceState(null, "", "#" + name);
+      else if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      const s = JSON.parse(lsGet(K.settings) || "null");
+      if (s) {
+        if (["ai", "pvp", "online"].includes(s.mode)) S.mode = s.mode;
+        if (s.human === 1 || s.human === 2) S.human = s.human;
+        if (["easy", "normal", "hard"].includes(s.level)) S.level = s.level;
+        if (typeof s.hints === "boolean") S.hints = s.hints;
+        if (s.stats) {
+          const a = s.stats.ai || {}, b = s.stats.pvp || {};
+          S.stats = { ai: { you: +a.you || 0, comp: +a.comp || 0, d: +a.d || 0 }, pvp: { 1: +b[1] || 0, 2: +b[2] || 0, d: +b.d || 0 } };
+        }
+      }
+    } catch (e) {}
+    $("#myName").value = cleanName(lsGet(K.name) || "");
+  }
+  const save = () => lsSet(K.settings, JSON.stringify({ mode: S.mode, human: S.human, level: S.level, hints: S.hints, stats: S.stats }));
+
+  const cur = () => (S.mode === "online" ? (NET.g ? NET.g.s : null) : L.s);
+  function myColor() {
+    if (S.mode === "ai") return S.human;
+    if (S.mode === "pvp") return L.s.turn;
+    const g = NET.g; if (!g) return 0;
+    return NET.role === "host" ? g.hostColor : 3 - g.hostColor;
+  }
+  function canAct() {
+    const s = cur();
+    if (!s || s.over) return false;
+    if (S.mode === "ai") return !aiTimer && s.turn === S.human;
+    if (S.mode === "pvp") return true;
+    return !!NET.g && NET.connected && !NET.pending && s.turn === myColor();
+  }
+
+  // ---------- drawing ----------
+  const XY = i => [30 + (i & 7) * 80 + 40, 30 + (i >> 3) * 80 + 40];
+  const sqName = i => "abcdefgh"[i & 7] + (8 - (i >> 3));
+  function buildBoard() {
+    let lines = "", labels = "", hits = "";
+    for (let k = 1; k < 8; k++) lines += `<path d="M${30 + k * 80} 30V670M30 ${30 + k * 80}H670"/>`;
+    for (let k = 0; k < 8; k++) {
+      labels += `<text x="${70 + k * 80}" y="20">${"abcdefgh"[k]}</text><text x="${70 + k * 80}" y="690">${"abcdefgh"[k]}</text>`;
+      labels += `<text x="15" y="${75 + k * 80}">${8 - k}</text><text x="685" y="${75 + k * 80}">${8 - k}</text>`;
+    }
+    for (let i = 0; i < 64; i++) {
+      const x = 30 + (i & 7) * 80, y = 30 + (i >> 3) * 80;
+      hits += `<g class="sq" data-i="${i}" role="gridcell" tabindex="${i === focusIdx ? 0 : -1}"><rect class="hit" x="${x + 2}" y="${y + 2}" width="76" height="76" rx="4"/></g>`;
+    }
+    svg.innerHTML =
+      `<defs><linearGradient id="felt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A8A50"/><stop offset=".6" stop-color="#1E7342"/><stop offset="1" stop-color="#175E35"/></linearGradient>` +
+      `<radialGradient id="dB" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#5a5a5a"/><stop offset=".55" stop-color="#1c1c1c"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient>` +
+      `<radialGradient id="dW" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#EEEBE1"/><stop offset="1" stop-color="#C8C3B4"/></radialGradient></defs>` +
+      `<rect x="0" y="0" width="700" height="700" rx="14" fill="#123F24"/>` +
+      `<rect x="4" y="4" width="692" height="692" rx="12" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2"/>` +
+      `<g fill="rgba(255,255,255,.55)" font-family="Atkinson Hyperlegible, system-ui, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle" aria-hidden="true">${labels}</g>` +
+      `<rect x="30" y="30" width="640" height="640" fill="url(#felt)"/>` +
+      `<g stroke="#0E3A20" stroke-width="2.5" aria-hidden="true">${lines}</g>` +
+      `<rect x="30" y="30" width="640" height="640" fill="none" stroke="#0E3A20" stroke-width="4"/>` +
+      `<g fill="#0E3A20" aria-hidden="true"><circle cx="190" cy="190" r="6"/><circle cx="510" cy="190" r="6"/><circle cx="190" cy="510" r="6"/><circle cx="510" cy="510" r="6"/></g>` +
+      `<g id="dyn"></g><g id="hits">${hits}</g>`;
+  }
+  function disc(i, p, cls) {
+    const [x, y] = XY(i);
+    return `<g transform="translate(${x} ${y})"><g class="disc${cls ? " " + cls : ""}">` +
+      `<ellipse cx="3" cy="8" rx="33" ry="31" fill="rgba(0,20,8,.4)"/>` +
+      `<circle cy="4" r="33" fill="${p === 1 ? "#050505" : "#A9A496"}"/>` +
+      `<circle r="33" fill="url(#d${p === 1 ? "B" : "W"})"/>` +
+      `<circle r="24" fill="none" stroke="${p === 1 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.06)"}" stroke-width="1.5"/></g></g>`;
+  }
+  const miniDisc = p => `<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="25" r="20" fill="${p === 1 ? "#050505" : "#A9A496"}"/><circle cx="23" cy="22" r="20" fill="url(#d${p === 1 ? "B" : "W"})"/></svg>`;
+
+  function renderBoard() {
+    const s = cur() || newState();
+    const animate = s.n !== animN && s.n > 0;
+    const flipped = animate ? new Set(s.flipped) : new Set();
+    let h = "";
+    for (let i = 0; i < 64; i++) if (s.b[i]) h += disc(i, s.b[i], flipped.has(i) ? "flip" : animate && i === s.last ? "drop" : "");
+    if (s.last != null && s.b[s.last]) { const [x, y] = XY(s.last); h += `<circle class="lastdot" cx="${x}" cy="${y}" r="5"/>`; }
+    const moves = canAct() ? legal(s) : [];
+    if (S.hints) for (const i of moves) { const [x, y] = XY(i); h += `<circle class="hint${s.turn === 1 ? "" : " light"}" cx="${x}" cy="${y}" r="10"/>`; }
+    $("#dyn").innerHTML = h;
+    animN = s.n;
+    const ok = new Set(moves);
+    svg.querySelectorAll(".sq").forEach(g => { const i = +g.dataset.i; g.setAttribute("aria-label", t("sqAria", sqName(i), s.b[i], ok.has(i))); });
+    svg.style.cursor = canAct() ? "" : "default";
+    renderPiles(s);
+  }
+  function labelFor(p) {
+    if (S.mode === "ai") return p === S.human ? t("you") : t("computer");
+    if (S.mode === "pvp" || !NET.g) return p === 1 ? t("black") : t("white");
+    return p === myColor() ? t("you") : (NET.oppName || t("them"));
+  }
+  function renderPiles(s) {
+    for (const p of [1, 2]) {
+      const el = $("#pile" + p), n = count(s.b, p);
+      el.innerHTML = `${miniDisc(p)}<span class="num">${n}</span><div class="lbl"><b>${esc(labelFor(p))}</b><br>${esc(p === 1 ? t("black") : t("white"))}</div>`;
+      el.setAttribute("aria-label", `${labelFor(p)}: ${t("discs", n)}`);
+      el.classList.toggle("active", !s.over && s.turn === p);
+    }
+  }
+
+  // ---------- playing a move ----------
+  function clickSquare(i) {
+    const s = cur();
+    if (!s || !canAct() || !legal(s).includes(i)) return;
+    if (S.mode === "online") { onlineAct(i); return; }
+    L.hist.push(L.s);
+    L.s = apply(L.s, i);
+    afterLocal();
+  }
+  function afterLocal() {
+    const s = L.s;
+    if (s.over) {
+      const w = winnerOf(s);
+      if (S.mode === "ai") { if (!w) S.stats.ai.d++; else if (w === S.human) S.stats.ai.you++; else S.stats.ai.comp++; }
+      else { if (!w) S.stats.pvp.d++; else S.stats.pvp[w]++; }
+      save();
+    }
+    render();
+    maybeAI();
+  }
+  function maybeAI() {
+    if (S.mode !== "ai" || L.s.over || L.s.turn === S.human || aiTimer) return;
+    aiTimer = setTimeout(() => {
+      if (S.mode !== "ai") { aiTimer = null; return; }
+      const m = chooseMove(L.s, S.level);
+      aiTimer = null;
+      L.hist.push(L.s);
+      L.s = apply(L.s, m);
+      afterLocal();
+    }, 550);
+    renderUI();
+  }
+  function newLocal() {
+    clearTimeout(aiTimer); aiTimer = null;
+    L = { s: newState(), hist: [] };
+    render(); maybeAI();
+  }
+  function canUndo() {
+    if (S.mode === "online" || aiTimer || L.s.over) return false;
+    if (S.mode === "pvp") return L.hist.length > 0;
+    return L.hist.some(st => st.turn === S.human);
+  }
+  function undo() {
+    if (!canUndo()) return;
+    if (S.mode === "pvp") L.s = L.hist.pop();
+    else { let st; do { st = L.hist.pop(); } while (L.hist.length && st.turn !== S.human); L.s = st; }
+    animN = L.s.n; render();
+  }
+
+  // ---------- online play ----------
+  const peerLib = () => typeof window.Peer === "function";
+  function scheduleRetry(fn, ms) { clearTimeout(NET.retry); NET.retry = setTimeout(fn, ms); }
+  function destroyPeer(delay) { const p = NET.peer; NET.peer = null; if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, delay || 0); }
+  function netError(err, retryFn) {
+    if (err && err.type === "browser-incompatible") { setNote(onNote, "badBrowser"); return; }
+    setNote(onNote, "noService"); scheduleRetry(retryFn, 5000);
+  }
+  const inviteLink = () => `${baseUrl()}#join-${NET.code}`;
+  function saveHost() { if (NET.role === "host") lsSet(K.host, JSON.stringify({ code: NET.code, g: NET.g, token: NET.boundToken, oppName: NET.oppName })); }
+  const isSq = v => Number.isInteger(v) && v >= 0 && v < 64;
+  function validS(s) {
+    if (!s || typeof s !== "object" || !Array.isArray(s.b) || s.b.length !== 64 || !s.b.every(v => v === 0 || v === 1 || v === 2)) return null;
+    return { b: s.b.slice(), turn: s.turn === 2 ? 2 : 1, n: Math.max(0, s.n | 0), last: isSq(s.last) ? s.last : null,
+             flipped: Array.isArray(s.flipped) ? s.flipped.filter(isSq) : [], pass: s.pass === 1 || s.pass === 2 ? s.pass : 0, over: !!s.over };
+  }
+  function validG(g) {
+    if (!g || typeof g !== "object") return null;
+    const s = validS(g.s);
+    if (!s) return null;
+    const sc = g.score && typeof g.score === "object" ? g.score : {};
+    return { s, round: Number.isInteger(g.round) ? g.round : 1, hostColor: g.hostColor === 2 ? 2 : 1,
+             score: { host: +sc.host || 0, guest: +sc.guest || 0, d: +sc.d || 0 } };
+  }
+  function resetNet() {
+    clearTimeout(NET.retry);
+    Object.assign(NET, { role: null, code: null, conn: null, pendingConn: null, connected: false, ready: false, lastSeen: 0,
+                         boundToken: null, everJoined: false, full: false, pending: false, g: null, oppName: "" });
+  }
+  function leaveOnline(forget) {
+    let delay = 0;
+    if (forget && NET.conn && NET.connected) { try { NET.conn.send({ t: "bye" }); delay = 500; } catch (e) {} }
+    destroyPeer(delay); resetNet();
+    if (forget) { lsDel(K.host); lsDel(K.join); setHash(""); }
+    if (S.mode === "online") render();
+  }
+
+  // The host keeps the official game; the guest's moves are checked against the rules before they count.
+  function hostStart(saved) {
+    if (!peerLib()) { setNote(onNote, "noLib"); return; }
+    if (!IS_WEB) { setNote(onNote, "notWeb"); return; }
+    leaveOnline(false);
+    NET.role = "host";
+    if (saved && validG(saved.g)) {
+      NET.code = saved.code; NET.g = validG(saved.g); NET.boundToken = saved.token || null;
+      NET.oppName = cleanName(saved.oppName); NET.everJoined = !!saved.token;
+    } else {
+      NET.code = randomCode(6);
+      NET.g = { s: newState(), round: 1, hostColor: 1, score: { host: 0, guest: 0, d: 0 } };
+    }
+    lsDel(K.join);
+    saveHost(); render(); openHostPeer();
+  }
+  function openHostPeer() {
+    if (NET.role !== "host") return;
+    destroyPeer(); setNote(onNote, "connecting");
+    const peer = new Peer(PEER_PREFIX + NET.code, { debug: 0 });
+    NET.peer = peer;
+    peer.on("open", () => { if (NET.peer !== peer) return; NET.ready = true; setNote(onNote, ""); renderUI(); });
+    peer.on("connection", conn => { if (NET.peer === peer) hostAccept(conn); });
+    peer.on("disconnected", () => {
+      if (NET.peer !== peer || peer.destroyed) return;
+      NET.ready = false; renderUI();
+      scheduleRetry(() => { if (!peer.destroyed) { try { peer.reconnect(); } catch (e) { openHostPeer(); } } }, 3000);
+    });
+    peer.on("error", err => {
+      if (NET.peer !== peer) return;
+      NET.ready = false;
+      if (err.type === "unavailable-id") { setNote(onNote, "reopening"); scheduleRetry(openHostPeer, 5000); }
+      else if (err.type !== "peer-unavailable") netError(err, openHostPeer);
+      renderUI();
+    });
+  }
+  function hostAccept(conn) {
+    conn.on("data", msg => {
+      if (!msg || typeof msg !== "object") return;
+      const g = NET.g;
+      if (msg.t === "hello") {
+        const tok = typeof msg.token === "string" ? msg.token.slice(0, 40) : "";
+        if (NET.boundToken && tok !== NET.boundToken && NET.conn && NET.connected) {
+          try { conn.send({ t: "full" }); } catch (e) {}
+          setTimeout(() => { try { conn.close(); } catch (e) {} }, 800);
+          return;
+        }
+        if (NET.conn && NET.conn !== conn) { const old = NET.conn; NET.conn = null; try { old.close(); } catch (e) {} }
+        NET.conn = conn; NET.connected = true; NET.lastSeen = Date.now();
+        NET.boundToken = tok; NET.everJoined = true; NET.oppName = cleanName(msg.name);
+        saveHost(); sendState(); setNote(onNote, ""); render();
+        return;
+      }
+      if (conn !== NET.conn) return;
+      NET.lastSeen = Date.now();
+      if (msg.t === "act") {
+        const i = msg.i;
+        if (!isSq(i) || msg.n !== g.s.n || g.s.turn !== 3 - g.hostColor || !legal(g.s).includes(i)) { sendState(); return; }
+        hostApply(i);
+      } else if (msg.t === "again") hostAgain();
+      else if (msg.t === "name") { NET.oppName = cleanName(msg.name); saveHost(); renderUI(); }
+    });
+    conn.on("open", () => { if (conn === NET.conn) sendState(); });
+    const lost = () => { if (conn === NET.conn) { NET.conn = null; NET.connected = false; render(); } };
+    conn.on("close", lost); conn.on("error", lost);
+  }
+  function sendState() {
+    if (!NET.conn || !NET.connected || !NET.g) return;
+    try { NET.conn.send({ t: "state", g: NET.g, name: myName() }); } catch (e) {}
+  }
+  function hostApply(i) {
+    const g = NET.g, wasOver = g.s.over;
+    g.s = apply(g.s, i);
+    if (!wasOver && g.s.over) {
+      const w = winnerOf(g.s);
+      if (!w) g.score.d++; else if (w === g.hostColor) g.score.host++; else g.score.guest++;
+    }
+    saveHost(); sendState(); render();
+  }
+  function hostAgain() {
+    const g = NET.g;
+    if (!g || !g.s.over) return;
+    g.round++; g.hostColor = 3 - g.hostColor; g.s = newState();
+    saveHost(); sendState(); render();
+  }
+
+  function guestStart(code) {
+    if (!peerLib()) { setNote(onNote, "noLib"); return; }
+    leaveOnline(false);
+    NET.role = "guest"; NET.code = code;
+    lsSet(K.join, code); setHash("join-" + code);
+    render(); openGuestPeer();
+  }
+  function openGuestPeer() {
+    if (NET.role !== "guest") return;
+    destroyPeer(); setNote(onNote, "connecting");
+    const peer = new Peer({ debug: 0 });
+    NET.peer = peer;
+    peer.on("open", () => { if (NET.peer !== peer) return; NET.ready = true; connectToHost(); });
+    peer.on("disconnected", () => {
+      if (NET.peer !== peer || peer.destroyed) return;
+      NET.ready = false;
+      scheduleRetry(() => { if (!peer.destroyed) { try { peer.reconnect(); } catch (e) { openGuestPeer(); } } }, 3000);
+    });
+    peer.on("error", err => {
+      if (NET.peer !== peer) return;
+      if (err.type === "peer-unavailable") { if (!NET.connected) { setNote(onNote, "waitHost"); scheduleRetry(connectToHost, 4000); } }
+      else netError(err, openGuestPeer);
+      renderUI();
+    });
+  }
+  function connectToHost() {
+    const peer = NET.peer;
+    if (NET.role !== "guest" || NET.full || NET.connected) return;
+    if (!peer || peer.destroyed) { openGuestPeer(); return; }
+    if (peer.disconnected) { try { peer.reconnect(); } catch (e) {} scheduleRetry(connectToHost, 3000); return; }
+    if (NET.pendingConn) { try { NET.pendingConn.close(); } catch (e) {} }
+    const conn = peer.connect(PEER_PREFIX + NET.code, { reliable: true });
+    NET.pendingConn = conn;
+    const giveUp = setTimeout(() => {
+      if (NET.pendingConn === conn && !NET.connected) { NET.pendingConn = null; try { conn.close(); } catch (e) {} scheduleRetry(connectToHost, 2000); }
+    }, 12000);
+    conn.on("open", () => {
+      clearTimeout(giveUp);
+      if (NET.pendingConn !== conn) { try { conn.close(); } catch (e) {} return; }
+      NET.pendingConn = null; NET.conn = conn; NET.connected = true; NET.lastSeen = Date.now();
+      setNote(onNote, "");
+      try { conn.send({ t: "hello", token: myToken(), name: myName() }); } catch (e) {}
+      renderUI();
+    });
+    conn.on("data", msg => { if (conn !== NET.conn || !msg || typeof msg !== "object") return; NET.lastSeen = Date.now(); guestData(msg); });
+    const lost = () => { clearTimeout(giveUp); if (conn === NET.conn) guestLost(); };
+    conn.on("close", lost); conn.on("error", lost);
+  }
+  function guestLost() {
+    NET.conn = null; NET.connected = false; NET.pending = false;
+    render();
+    if (NET.role === "guest" && !NET.full) { setNote(onNote, "lost"); scheduleRetry(connectToHost, 2000); }
+  }
+  function guestData(msg) {
+    if (msg.t === "state") {
+      const g = validG(msg.g);
+      if (!g) return;
+      const before = NET.g;
+      if (!before || g.s.n !== before.s.n + 1) animN = g.s.n;
+      NET.g = g; NET.oppName = cleanName(msg.name); NET.pending = false;
+      if (["connecting", "waitHost", "lost"].includes(noteKey(onNote))) setNote(onNote, "");
+      render();
+    } else if (msg.t === "full") { NET.full = true; setNote(onNote, "fullNote"); renderUI(); }
+    else if (msg.t === "bye") { leaveOnline(true); setNote(onNote, "bye"); renderUI(); }
+  }
+  function onlineAct(i) {
+    if (NET.role === "host") { hostApply(i); return; }
+    NET.pending = true;
+    try { NET.conn.send({ t: "act", i, n: NET.g.s.n }); } catch (e) { NET.pending = false; }
+    render();
+    setTimeout(() => { if (NET.pending) { NET.pending = false; render(); } }, 8000);
+  }
+  function nextRound() {
+    if (S.mode !== "online") { newLocal(); return; }
+    if (NET.role === "host") hostAgain();
+    else if (NET.conn) { try { NET.conn.send({ t: "again" }); } catch (e) {} }
+  }
+
+  setInterval(() => {
+    if (!NET.conn || !NET.connected) return;
+    try { NET.conn.send({ t: "ping" }); } catch (e) {}
+    if (Date.now() - NET.lastSeen > 15000) {
+      const c = NET.conn;
+      if (NET.role === "host") { NET.conn = null; NET.connected = false; render(); } else guestLost();
+      try { c.close(); } catch (e) {}
+    }
+  }, 4000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (NET.role === "guest" && !NET.connected && !NET.full) { clearTimeout(NET.retry); connectToHost(); }
+    if (NET.role === "host") {
+      if (!NET.peer || NET.peer.destroyed) openHostPeer();
+      else if (NET.peer.disconnected) { try { NET.peer.reconnect(); } catch (e) {} }
+    }
+  });
+  async function shareOrCopy(text, url, input) {
+    if (navigator.share) {
+      try { await navigator.share({ title: t("title"), text, url }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); setNote(onNote, "copied"); }
+    catch (e) { input.focus(); input.select(); setNote(onNote, "copyBlocked"); }
+  }
+
+  // ---------- modes ----------
+  function enterOnline() {
+    render();
+    let saved = null;
+    try { saved = JSON.parse(lsGet(K.host) || "null"); } catch (e) {}
+    const joined = lsGet(K.join);
+    if (saved && typeof saved.code === "string" && /^[a-z2-9]{6}$/.test(saved.code)) hostStart(saved);
+    else if (joined && /^[a-z2-9]{6}$/.test(joined)) guestStart(joined);
+  }
+  function setMode(m) {
+    if (S.mode === m) return;
+    clearTimeout(aiTimer); aiTimer = null;
+    if (S.mode === "online") leaveOnline(false);
+    S.mode = m; save(); setNote(onNote, "");
+    if (m === "online") enterOnline(); else newLocal();
+  }
+
+  // ---------- status and panels ----------
+  function oppLabel(capital) { return NET.oppName || t(capital ? "oppCap" : "opp"); }
+  const colorName = p => (p === 1 ? t("black") : t("white"));
+  function passNote(s) {
+    if (!s.pass) return "";
+    if (S.mode === "ai") return s.pass === S.human ? t("passYou") : t("passComp");
+    if (S.mode === "pvp") return t("passOther", colorName(s.pass));
+    return s.pass === myColor() ? t("passYou") : t("passOther", oppLabel(true));
+  }
+  function statusText() {
+    const s = cur();
+    if (S.mode === "online") {
+      if (!NET.role) return t("onNone");
+      if (NET.role === "host") {
+        if (!NET.ready && !NET.connected) return t("connecting");
+        if (!NET.everJoined) return t("sendInvite");
+      } else if (!NET.g) return NET.full ? t("full") : t("connectingGame");
+    }
+    if (s.over) {
+      const w = winnerOf(s), a = count(s.b, 1), b = count(s.b, 2), hi = Math.max(a, b), lo = Math.min(a, b);
+      if (!w) return t("draw", a);
+      if (S.mode === "ai") return w === S.human ? t("youWin", hi, lo) : t("compWins", hi, lo);
+      if (S.mode === "pvp") return t("winP", colorName(w), hi, lo);
+      return w === myColor() ? t("youWin", hi, lo) : t("oppWins", oppLabel(true), hi, lo);
+    }
+    const pre = passNote(s);
+    if (S.mode === "ai") return pre + (aiTimer || s.turn !== S.human ? t("thinking") : t("yourTurn", colorName(S.human)));
+    if (S.mode === "pvp") return pre + t("pTurn", colorName(s.turn));
+    if (!NET.connected) return NET.role === "host" ? t("oppOffline", oppLabel(true)) : t("reconnecting");
+    if (NET.pending) return t("onSending");
+    return pre + (s.turn === myColor() ? t("yourTurn", colorName(myColor())) : t("onWait", oppLabel(false)));
+  }
+  function renderUI() {
+    const mode = S.mode, local = mode !== "online", s = cur();
+    statusEl.textContent = statusText();
+    const chip = (el, p) => { el.style.background = p === 1 ? "#1c1c1c" : p === 2 ? "#EEEBE1" : "transparent"; el.style.boxShadow = p === 2 ? "inset 0 0 0 1px #9a958a" : "none"; };
+    const sb = $("#scoreBlock");
+    sb.hidden = false;
+    if (mode === "ai") {
+      const st = S.stats.ai;
+      chip($("#cA"), S.human); chip($("#cB"), 3 - S.human);
+      $("#sA").textContent = st.you; $("#lA").textContent = t("you");
+      $("#sB").textContent = st.comp; $("#lB").textContent = t("computer");
+      $("#scoreNote").textContent = t("draws", st.d);
+    } else if (mode === "pvp") {
+      const st = S.stats.pvp;
+      chip($("#cA"), 1); chip($("#cB"), 2);
+      $("#sA").textContent = st[1]; $("#lA").textContent = t("black");
+      $("#sB").textContent = st[2]; $("#lB").textContent = t("white");
+      $("#scoreNote").textContent = t("draws", st.d);
+    } else if (NET.g && (NET.role === "guest" || NET.everJoined)) {
+      const host = NET.role === "host", g = NET.g, me = myColor();
+      chip($("#cA"), me); chip($("#cB"), 3 - me);
+      $("#sA").textContent = host ? g.score.host : g.score.guest; $("#lA").textContent = t("you");
+      $("#sB").textContent = host ? g.score.guest : g.score.host; $("#lB").textContent = NET.oppName || t("them");
+      $("#scoreNote").textContent = t("drawsOnline", g.score.d);
+    } else sb.hidden = true;
+
+    $("#onlinePanel").hidden = mode !== "online";
+    const inGame = !!NET.role;
+    $("#lobby").hidden = inGame;
+    $("#ingame").hidden = !inGame;
+    $("#inviteBox").hidden = NET.role !== "host";
+    if (NET.role === "host") $("#inviteLink").value = inviteLink();
+    $("#leaveBtn").textContent = NET.role === "host" ? t("endGame") : t("leaveGame");
+    const line = $("#connLine");
+    if (inGame && (NET.everJoined || NET.role === "guest")) {
+      line.innerHTML = `<span class="dot${NET.connected ? " on" : ""}"></span>`;
+      line.append(NET.connected ? t("connectedTo", NET.oppName || t("opp")) : t("notConnected"));
+      line.hidden = false;
+    } else line.hidden = true;
+
+    $("#againBtn").hidden = !(s && s.over && (local || (NET.connected && NET.g)));
+    $("#sideSet").hidden = mode !== "ai";
+    $("#levelSet").hidden = mode !== "ai";
+    $("#newBtn").hidden = $("#undoBtn").hidden = $("#resetBtn").hidden = !local;
+    $("#undoBtn").disabled = !canUndo();
+    $("#settingsNote").textContent = local ? t("noteLocal") : t("noteOnline");
+    document.querySelector(`input[name=mode][value="${mode}"]`).checked = true;
+    document.querySelector(`input[name=human][value="${S.human}"]`).checked = true;
+    document.querySelector(`input[name=level][value="${S.level}"]`).checked = true;
+    document.querySelector(`input[name=hints][value="${S.hints ? 1 : 0}"]`).checked = true;
+  }
+  function render() { renderBoard(); renderUI(); }
+
+  // ---------- events ----------
+  function setFocus(i, move) {
+    focusIdx = i;
+    svg.querySelectorAll(".sq").forEach(g => g.setAttribute("tabindex", +g.dataset.i === i ? "0" : "-1"));
+    if (move) { const g = svg.querySelector(`.sq[data-i="${i}"]`); if (g) g.focus(); }
+  }
+  svg.addEventListener("click", e => { const g = e.target.closest(".sq"); if (g) { setFocus(+g.dataset.i, false); clickSquare(+g.dataset.i); } });
+  svg.addEventListener("keydown", e => {
+    const g = e.target.closest && e.target.closest(".sq");
+    if (!g) return;
+    let r = focusIdx >> 3, c = focusIdx & 7;
+    switch (e.key) {
+      case "Enter": case " ": e.preventDefault(); clickSquare(focusIdx); return;
+      case "ArrowUp": r--; break;
+      case "ArrowDown": r++; break;
+      case "ArrowLeft": c--; break;
+      case "ArrowRight": c++; break;
+      default: return;
+    }
+    e.preventDefault();
+    r = Math.max(0, Math.min(7, r)); c = Math.max(0, Math.min(7, c));
+    setFocus(r * 8 + c, true);
+  });
+  document.querySelectorAll("input[name=mode]").forEach(i => i.addEventListener("change", () => setMode(i.value)));
+  document.querySelectorAll("input[name=human]").forEach(i => i.addEventListener("change", () => { S.human = +i.value; save(); newLocal(); }));
+  document.querySelectorAll("input[name=level]").forEach(i => i.addEventListener("change", () => { S.level = i.value; save(); renderUI(); }));
+  document.querySelectorAll("input[name=hints]").forEach(i => i.addEventListener("change", () => { S.hints = i.value === "1"; save(); animN = cur() ? cur().n : -1; render(); }));
+  $("#newBtn").addEventListener("click", newLocal);
+  $("#undoBtn").addEventListener("click", undo);
+  $("#resetBtn").addEventListener("click", () => {
+    if (S.mode === "ai") S.stats.ai = { you: 0, comp: 0, d: 0 }; else S.stats.pvp = { 1: 0, 2: 0, d: 0 };
+    save(); renderUI();
+  });
+  $("#againBtn").addEventListener("click", nextRound);
+  $("#inviteBtn").addEventListener("click", () => hostStart(null));
+  $("#shareBtn").addEventListener("click", () => shareOrCopy(t("shareInvite"), inviteLink(), $("#inviteLink")));
+  $("#leaveBtn").addEventListener("click", () => { leaveOnline(true); setNote(onNote, ""); renderUI(); });
+  let nameTimer = null;
+  $("#myName").addEventListener("input", () => {
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => {
+      lsSet(K.name, myName());
+      if (NET.role === "host") sendState();
+      else if (NET.conn && NET.connected) { try { NET.conn.send({ t: "name", name: myName() }); } catch (e) {} }
+    }, 600);
+  });
+
+  // ---------- language ----------
+  function detectLang() {
+    const saved = lsGet(K.lang);
+    if (saved === "en" || saved === "hu") return saved;
+    const first = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+    return /^hu\b/i.test(first) ? "hu" : "en";
+  }
+  function applyLang() {
+    document.documentElement.lang = LANG;
+    document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+    document.querySelectorAll(".lang-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+    if (onNote._note) onNote.textContent = onNote._note.key ? t(onNote._note.key, ...onNote._note.args) : "";
+    animN = cur() ? cur().n : -1;
+    render();
+  }
+  document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; lsSet(K.lang, LANG); applyLang(); }));
+
+  // ---------- start ----------
+  function handleHash() {
+    const m = /^#join-([a-z2-9]{6})$/i.exec(location.hash || "");
+    if (!m) return false;
+    const code = m[1].toLowerCase();
+    if (NET.role === "guest" && NET.code === code) return true;
+    if (S.mode !== "online") { clearTimeout(aiTimer); aiTimer = null; S.mode = "online"; save(); }
+    let saved = null;
+    try { saved = JSON.parse(lsGet(K.host) || "null"); } catch (e) {}
+    if (saved && saved.code === code) { setHash(""); if (!(NET.role === "host" && NET.code === code)) hostStart(saved); else render(); }
+    else guestStart(code);
+    return true;
+  }
+  window.addEventListener("hashchange", handleHash);
+
+  buildBoard();
+  load();
+  LANG = detectLang();
+  if (!handleHash()) { if (S.mode === "online") enterOnline(); else newLocal(); }
+  applyLang();
+})();
+</script>
+</body>
+</html>
