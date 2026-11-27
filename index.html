@@ -27,6 +27,9 @@
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  :root[data-contrast="high"] {
+    --grid: #6F8BA8; --muted: #34414E; --edge: #7C8DA0; --text: #0E1620; --ink-x: #0033A0;
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
@@ -37,6 +40,14 @@
     --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
     color-scheme: dark;
   }
+  @media (prefers-color-scheme: dark) {
+    :root[data-contrast="high"]:not([data-theme="light"]) { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  }
+  :root[data-contrast="high"][data-theme="dark"] { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  :root[data-contrast="high"] *:focus-visible { outline-width: 3px !important; }
+  :root[data-contrast="high"] .lang-btn[aria-pressed="true"] { border-width: 2.5px; }
+  :root[data-contrast="high"] .hint, :root[data-contrast="high"] .hint.light { fill: #FFFFFF; stroke: #000; stroke-width: 3; transform: scale(1.3); transform-box: fill-box; transform-origin: center; }
+  :root[data-contrast="high"] .lastdot { fill: #FF2E1F; stroke: #fff; stroke-width: 3; transform: scale(1.8); transform-box: fill-box; transform-origin: center; }
   *, *::before, *::after { box-sizing: inherit; }
   [hidden] { display: none !important; }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
@@ -58,7 +69,8 @@
   .intro { grid-area: intro; }
   .home { display: inline-block; margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-x); text-underline-offset: 3px; }
   .home:focus-visible { outline: 2px solid var(--ink-x); outline-offset: 2px; border-radius: 4px; }
-  .lang { display: flex; gap: .35rem; margin: 0 0 .9rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin: 0 0 .9rem; }
+  .lang { display: flex; gap: .35rem; margin: 0; }
   .lang-btn {
     font: .85rem var(--sans); padding: .25rem .7rem; border-radius: 999px; cursor: pointer;
     border: 1.5px solid var(--edge); background: var(--paper); color: var(--muted);
@@ -151,14 +163,30 @@
   @media (prefers-reduced-motion: reduce) { .disc.flip, .disc.drop { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+  try {
+    var th = localStorage.getItem("amoba-theme"); if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th);
+    if (localStorage.getItem("amoba-contrast") === "high") document.documentElement.setAttribute("data-contrast", "high");
+  } catch (e) {}
+</script>
 </head>
 <body>
 <main class="layout">
   <header class="intro">
     <a class="home" href="/" data-i18n="allGames"></a>
-    <div class="lang" role="group" aria-label="Language / Nyelv">
-      <button type="button" class="lang-btn" data-lang="hu" lang="hu">Magyar</button>
-      <button type="button" class="lang-btn" data-lang="en" lang="en">English</button>
+    <div class="pills">
+      <div class="lang" role="group" aria-label="Language / Nyelv">
+        <button type="button" class="lang-btn" data-lang="hu" lang="hu">Magyar</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en">English</button>
+      </div>
+      <div class="lang" role="group" data-i18n-aria="themeAria">
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="auto" data-i18n="themeAuto"></button>
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="light" data-i18n="themeLight"></button>
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="dark" data-i18n="themeDark"></button>
+      </div>
+      <div class="lang" role="group" data-i18n-aria="contrastAria">
+        <button type="button" class="lang-btn contrast-btn" data-i18n="contrastBtn" aria-pressed="false"></button>
+      </div>
     </div>
     <h1 data-i18n="name"></h1>
     <p class="rules" data-i18n="rules"></p>
@@ -256,7 +284,7 @@
   // ---------- translations ----------
   const T = {
     en: {
-      name: "Reversi", title: "Reversi", allGames: "← All games",
+      name: "Reversi", title: "Reversi", allGames: "← All games", contrastAria: "Visibility", contrastBtn: "High-visibility mode", themeAria: "Appearance", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark",
       rules: "Place a disc so that a straight line of the other player’s discs is trapped between it and one of your own, across, down or diagonally. The trapped discs flip to your color. If you can’t move, you pass. When neither player can move, whoever has more discs wins.",
       scoreAria: "Score", boardAria: "Game board", settingsAria: "Game settings",
       legendMode: "Play against", optAi: "The computer", optPvp: "Someone next to you", optOnline: "Someone online",
@@ -300,7 +328,7 @@
       shareInvite: "Let’s play Reversi! Tap to join my game:"
     },
     hu: {
-      name: "Reversi", title: "Reversi", allGames: "← Összes játék",
+      name: "Reversi", title: "Reversi", allGames: "← Összes játék", contrastAria: "Láthatóság", contrastBtn: "Színtévesztő mód", themeAria: "Megjelenés", themeAuto: "Auto", themeLight: "Világos", themeDark: "Sötét",
       rules: "Úgy tedd le a korongodat, hogy az ellenfél korongjainak egy egyenes sorát közrefogd egy saját korongoddal: vízszintesen, függőlegesen vagy átlósan. A közrefogott korongok a te színedre fordulnak. Ha nem tudsz lépni, passzolsz. Amikor egyikőtök sem tud lépni, az nyer, akinek több korongja van.",
       scoreAria: "Eredmény", boardAria: "Játéktábla", settingsAria: "Beállítások",
       legendMode: "Ellenfél", optAi: "A gép", optPvp: "Valaki melletted", optOnline: "Valaki online",
@@ -345,6 +373,7 @@
     }
   };
   let LANG = "en";
+  const HC = () => document.documentElement.getAttribute("data-contrast") === "high";
   function t(k, ...a) {
     const v = (T[LANG] && k in T[LANG]) ? T[LANG][k] : T.en[k];
     return typeof v === "function" ? v(...a) : (v == null ? "" : v);
@@ -1009,12 +1038,12 @@
     document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
-    document.querySelectorAll(".lang-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+    document.querySelectorAll(".lang-btn[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
     if (onNote._note) onNote.textContent = onNote._note.key ? t(onNote._note.key, ...onNote._note.args) : "";
     animN = cur() ? cur().n : -1;
     render();
   }
-  document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; lsSet(K.lang, LANG); applyLang(); }));
+  document.querySelectorAll(".lang-btn[data-lang]").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; lsSet(K.lang, LANG); applyLang(); }));
 
   // ---------- start ----------
   function handleHash() {
@@ -1032,11 +1061,37 @@
   window.addEventListener("hashchange", handleHash);
 
   buildBoard();
+  window.addEventListener("contrastchange", () => render());
   load();
   LANG = detectLang();
   if (!handleHash()) { if (S.mode === "online") enterOnline(); else newLocal(); }
   applyLang();
 })();
+</script>
+<script>
+  // Appearance and high-visibility mode: shared by all the games on this site.
+  (function () {
+    const root = document.documentElement;
+    function current() { const v = root.getAttribute("data-theme"); return v === "light" || v === "dark" ? v : "auto"; }
+    function mark() {
+      document.querySelectorAll(".theme-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === current())));
+      document.querySelectorAll(".contrast-btn").forEach(b => b.setAttribute("aria-pressed", String(root.getAttribute("data-contrast") === "high")));
+    }
+    document.querySelectorAll(".theme-btn").forEach(b => b.addEventListener("click", () => {
+      const v = b.dataset.themeChoice;
+      if (v === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", v);
+      try { if (v === "auto") localStorage.removeItem("amoba-theme"); else localStorage.setItem("amoba-theme", v); } catch (e) {}
+      mark();
+    }));
+    document.querySelectorAll(".contrast-btn").forEach(b => b.addEventListener("click", () => {
+      const on = root.getAttribute("data-contrast") !== "high";
+      if (on) root.setAttribute("data-contrast", "high"); else root.removeAttribute("data-contrast");
+      try { if (on) localStorage.setItem("amoba-contrast", "high"); else localStorage.removeItem("amoba-contrast"); } catch (e) {}
+      mark();
+      window.dispatchEvent(new Event("contrastchange"));
+    }));
+    mark();
+  })();
 </script>
 </body>
 </html>
